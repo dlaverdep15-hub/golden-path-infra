@@ -59,10 +59,10 @@ jobs:
           umask 077
           dir="$(mktemp -d)"
           trap 'rm -rf "$dir"' EXIT
-          # Plantilla con %s: los valores llegan de los secretos de GitHub.
-          # kics-scan ignore-line
-          printf 'GITHUB_TOKEN=%s\nAUTH_GITHUB_CLIENT_ID=%s\nAUTH_GITHUB_CLIENT_SECRET=%s\n' \
-            "$BACKSTAGE_GITHUB_TOKEN" "$BACKSTAGE_OAUTH_CLIENT_ID" "$BACKSTAGE_OAUTH_CLIENT_SECRET" > "$dir/backstage.env"
+          printf '%s=%s\n' \
+            GITHUB_TOKEN "$BACKSTAGE_GITHUB_TOKEN" \
+            AUTH_GITHUB_CLIENT_ID "$BACKSTAGE_OAUTH_CLIENT_ID" \
+            AUTH_GITHUB_CLIENT_SECRET "$BACKSTAGE_OAUTH_CLIENT_SECRET" > "$dir/backstage.env"
           printf '%s' "$GRAFANA_ADMIN_PASSWORD" > "$dir/admin-password"
           kubectl -n gp create secret generic backstage-secrets --from-env-file="$dir/backstage.env" \
             --dry-run=client -o yaml | kubectl apply -f -
