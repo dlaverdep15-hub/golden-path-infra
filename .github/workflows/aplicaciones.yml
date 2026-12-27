@@ -63,6 +63,9 @@ jobs:
             GITHUB_TOKEN "$BACKSTAGE_GITHUB_TOKEN" \
             AUTH_GITHUB_CLIENT_ID "$BACKSTAGE_OAUTH_CLIENT_ID" \
             AUTH_GITHUB_CLIENT_SECRET "$BACKSTAGE_OAUTH_CLIENT_SECRET" > "$dir/backstage.env"
+          api_ip="$(gcloud compute addresses describe gp-api --global --project "$PROJECT_ID" --format='value(address)')"
+          printf '%s=%s\n' GATEWAY_URL "https://api-${api_ip//./-}.nip.io" PROJECT_ID "$PROJECT_ID" >> "$dir/backstage.env"
+          APIGEE_TOKEN="$(gcloud auth print-access-token)" python3 scripts/identidades-portal.py "$dir/backstage.env"
           printf '%s' "$GRAFANA_ADMIN_PASSWORD" > "$dir/admin-password"
           kubectl -n gp create secret generic backstage-secrets --from-env-file="$dir/backstage.env" \
             --dry-run=client -o yaml | kubectl apply -f -
