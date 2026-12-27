@@ -1,3 +1,5 @@
+# El endpoint IP está deshabilitado; las redes autorizadas no aplican al endpoint DNS con IAM.
+#trivy:ignore:GCP-0061
 resource "google_container_cluster" "main" {
   #checkov:skip=CKV_GCP_12:Autopilot usa Dataplane V2, que aplica NetworkPolicy
   #checkov:skip=CKV_GCP_13:Sin certificados de cliente; acceso solo por IAM
