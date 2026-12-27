@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <PreFlow name="PreFlow"><Request><Step><Name>VJ-Auth0</Name></Step><Step><Name>RF-NoPermitido</Name><Condition>not ((proxy.pathsuffix JavaRegex "/v1/projects/__PROJECT__/locations/global/publishers/google/models/(gemini-3\.8-flash|gemini-3\.5-flash-lite):generateContent") and (request.verb = "POST"))</Condition></Step><Step><Name>VK-App</Name></Step><Step><Name>EV-Modelo</Name></Step><Step><Name>LTQ-Validar</Name></Step><Step><Name>AM-QuitarCredenciales</Name></Step></Request><Response/></PreFlow>
+  <FaultRules><FaultRule name="cuota"><Condition>fault.name = "LLMTokenQuotaViolation"</Condition><Step><Name>RF-Cuota</Name></Step></FaultRule></FaultRules>
+  <HTTPProxyConnection>
+    <BasePath>/llm</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="default"><TargetEndpoint>default</TargetEndpoint></RouteRule>
+</ProxyEndpoint>

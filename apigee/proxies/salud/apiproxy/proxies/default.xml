@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <PreFlow name="PreFlow"><Request/><Response><Step><Name>AM-Salud</Name></Step></Response></PreFlow>
+  <HTTPProxyConnection>
+    <BasePath>/salud</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="default"/>
+</ProxyEndpoint>

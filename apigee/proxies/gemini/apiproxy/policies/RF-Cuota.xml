@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RaiseFault name="RF-Cuota">
+  <FaultResponse><Set>
+    <StatusCode>429</StatusCode><ReasonPhrase>Too Many Requests</ReasonPhrase>
+    <Payload contentType="application/json">{"error":"cuota de tokens agotada"}</Payload>
+  </Set></FaultResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</RaiseFault>
