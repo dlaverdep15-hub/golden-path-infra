@@ -53,3 +53,7 @@ Apigee de evaluación no se cobra durante 60 días. Sí se cobran GKE Autopilot 
 Actions → `subir`, desde `main`, con al menos dos horas de margen (Apigee tarda cerca de una hora). Backstage necesita antes la imagen publicada por `golden-path-app` y los secretos de GitHub descritos arriba; sin ellos, desmarca la casilla de aplicaciones.
 
 Actions → `destruir`, escribiendo `DESTRUIR`. Conserva el estado, la federación y las imágenes.
+
+## Laboratorio de IA del portal
+
+El flujo `aplicaciones` crea en Apigee tres identidades (laboratorio, revisor y remediador) y las entrega a Backstage. Requiere el secreto `BACKSTAGE_GITHUB_TOKEN` con permiso de lectura y escritura sobre contenidos y pull requests de los repositorios autorizados: el remediador abre un pull request tras tu confirmación y nunca fusiona.
