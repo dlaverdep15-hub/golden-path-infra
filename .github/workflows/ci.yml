@@ -32,7 +32,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       - run: shellcheck bootstrap/*.sh scripts/*.sh
       - name: XML de los proxies bien formado
-        run: find apigee -name '*.xml' -print0 | xargs -0 xmllint --noout
+        run: |
+          python3 -c 'import glob,xml.dom.minidom as m; [m.parse(f) for f in glob.glob("apigee/**/*.xml", recursive=True)]'
 
   security:
     uses: ./.github/workflows/_security.yml
