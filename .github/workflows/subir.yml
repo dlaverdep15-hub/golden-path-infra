@@ -1,0 +1,38 @@
+name: subir
+# Levanta la plataforma a demanda. Lanzar con al menos dos horas de margen (Apigee).
+on:
+  workflow_dispatch:
+    inputs:
+      aplicaciones:
+        description: Desplegar también Backstage y Grafana
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  arranque:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/arranque.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  plataforma:
+    needs: [arranque]
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  aplicaciones:
+    needs: [plataforma]
+    if: inputs.aplicaciones
+    uses: ./.github/workflows/aplicaciones.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write

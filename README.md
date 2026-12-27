@@ -47,3 +47,9 @@ Apigee de evaluación no se cobra durante 60 días. Sí se cobran GKE Autopilot 
 - Sin Model Armor en esta versión.
 - "Solo la pasarela invoca el modelo" se cumple entre identidades de carga; los propietarios del proyecto conservan acceso.
 - Declaración de IA: código y documentación generados con Claude; el autor debe revisarlos.
+
+## Subir y destruir a demanda
+
+Actions → `subir`, desde `main`, con al menos dos horas de margen (Apigee tarda cerca de una hora). Backstage necesita antes la imagen publicada por `golden-path-app` y los secretos de GitHub descritos arriba; sin ellos, desmarca la casilla de aplicaciones.
+
+Actions → `destruir`, escribiendo `DESTRUIR`. Conserva el estado, la federación y las imágenes.
