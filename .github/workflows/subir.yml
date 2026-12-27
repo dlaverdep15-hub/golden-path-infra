@@ -1,4 +1,5 @@
 name: subir
+# checkov:skip=CKV_GHA_7:Solo elige si se despliegan las aplicaciones; no altera ninguna compilación
 # Levanta la plataforma a demanda. Lanzar con al menos dos horas de margen (Apigee).
 on:
   workflow_dispatch:
