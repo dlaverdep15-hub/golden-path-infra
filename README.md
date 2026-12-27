@@ -12,7 +12,11 @@ Usuario ──> Ingress HTTPS ──> Backstage en GKE (nodos privados)
 
 1. Secretos del repositorio: `WIF_PROVIDER` y `WIF_SERVICE_ACCOUNT`.
 2. Workflow `arranque` (rama `arranque`): APIs, estado y registro de imágenes.
-3. Tenant de Auth0 con una API `https://ai-gateway.demo`; variables `AUTH0_DOMAIN` y `AUTH0_AUDIENCE`.
+3. Identidad. Sin variables, Apigee emite los tokens. Con `AUTH0_DOMAIN` y `AUTH0_AUDIENCE`, valida contra el tenant de Auth0.
+
+```bash
+TOKEN=$(curl -s -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials https://$API_HOST/oauth/token | jq -r .access_token)
+```
 4. Fusionar en `main` y lanzar `ci` manualmente para aplicar. Apigee tarda cerca de una hora.
 5. Secretos `BACKSTAGE_GITHUB_TOKEN`, `BACKSTAGE_OAUTH_CLIENT_ID`, `BACKSTAGE_OAUTH_CLIENT_SECRET`, `GRAFANA_ADMIN_PASSWORD` y `MCP_GITHUB_TOKEN` (token de solo lectura).
 6. Publicar la imagen (workflow `portal` en `golden-path-app`) y lanzar `aplicaciones`.

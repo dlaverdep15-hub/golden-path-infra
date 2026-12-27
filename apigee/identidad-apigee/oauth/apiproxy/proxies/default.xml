@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step><Name>SA-Token</Name></Step>
+      <Step><Name>OA-Emitir</Name></Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <HTTPProxyConnection>
+    <BasePath>/oauth/token</BasePath>
+  </HTTPProxyConnection>
+  <RouteRule name="sin-destino"/>
+</ProxyEndpoint>

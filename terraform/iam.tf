@@ -51,3 +51,10 @@ resource "google_service_account_iam_member" "grafana_wi" {
   member             = "serviceAccount:${var.project_id}.svc.id.goog[gp/grafana]"
   depends_on         = [google_container_cluster.main]
 }
+
+# La pasarela escribe el registro por agente.
+resource "google_project_iam_member" "gateway_logs" {
+  project = var.project_id
+  role    = "roles/logging.logWriter"
+  member  = "serviceAccount:${google_service_account.gateway.email}"
+}

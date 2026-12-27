@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<MessageLogging name="ML-Auditoria">
+  <CloudLogging>
+    <LogName>projects/__PROJECT__/logs/gp-agentes</LogName>
+    <Message contentType="application/json">{"recurso":"modelo","agente":"{verifyapikey.VK-App.developer.app.name}","client_id":"{__CLIENT_ID_REF__}","estado":"{response.status.code}","tokens":"{tokens_totales}","modelo":"{model}"}</Message>
+  </CloudLogging>
+  <logLevel>INFO</logLevel>
+</MessageLogging>

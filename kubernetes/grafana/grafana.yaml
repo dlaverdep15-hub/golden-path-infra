@@ -38,6 +38,16 @@ data:
       "time": { "from": "now-24h", "to": "now" },
       "panels": [
         {
+          "id": 3,
+          "type": "logs",
+          "title": "Llamadas por agente",
+          "gridPos": { "x": 0, "y": 20, "w": 24, "h": 10 },
+          "datasource": { "type": "googlecloud-logging-datasource", "uid": "cloud-logging" },
+          "targets": [
+            { "refId": "A", "projectId": "${PROJECT_ID}", "queryText": "logName=\"projects/${PROJECT_ID}/logs/gp-agentes\"" }
+          ]
+        },
+        {
           "id": 1,
           "type": "logs",
           "title": "Cambios administrativos",

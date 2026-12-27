@@ -45,6 +45,7 @@ locals {
 
   # Únicos roles que apply puede conceder.
   grantable = [
+    "roles/logging.logWriter",
     "roles/logging.viewer",
     "roles/logging.privateLogViewer",
     "roles/aiplatform.user",
