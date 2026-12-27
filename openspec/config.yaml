@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Proyecto: Plataforma del golden path: GKE, balanceador, Apigee y Gemini en Vertex AI.
+  Tecnologías: GCP, Terraform, GKE Autopilot, Apigee, Vertex AI, Workload Identity.
+  Reglas:
+    - Los backends son privados y se consumen a través de Apigee.
+    - Toda identidad usa credenciales de corta duración.
+    - Cada recurso con costo tiene forma documentada de destruirlo.
+skillsScope: project
+
+rules:
+  proposal:
+    - Declarar qué queda fuera de alcance.
+  specs:
+    - Cada requisito tiene al menos un escenario verificable.
+  design:
+    - Registrar supuestos, alternativas descartadas y riesgos.
+  tasks:
+    - Cada tarea dice cómo se verifica.
