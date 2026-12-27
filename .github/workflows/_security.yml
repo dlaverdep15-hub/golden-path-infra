@@ -7,6 +7,9 @@ permissions:
 
 env:
   GITLEAKS_VERSION: 8.30.1
+  CONFTEST_VERSION: 0.71.1
+  TRIVY_VERSION: 0.76.2
+  KICS_IMAGE: checkmarx/kics@sha256:49ccc54b6ae7f5d5fc95e96f8f95c18c57f3bba047ab611a03d80792bdff6757 # v2.2.1
 
 jobs:
   scan:
@@ -22,6 +25,20 @@ jobs:
         run: |
           pip install checkov==3.4.17
           checkov --config-file .checkov.yaml -d .
+      - name: Trivy (IaC y secretos; bloquea altos y críticos)
+        run: |
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/trivy_${TRIVY_VERSION}_checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar -xzf "$file" -C "$RUNNER_TEMP" trivy
+          "$RUNNER_TEMP/trivy" fs --scanners misconfig,secret --severity HIGH,CRITICAL --exit-code 1 \
+            --skip-dirs .claude --skip-dirs .agents .
+      - name: KICS (sin red; bloquea altos y críticos)
+        run: |
+          docker pull -q "$KICS_IMAGE"
+          docker run --rm --network none -v "$PWD:/src:ro" "$KICS_IMAGE" scan -p /src --no-progress \
+            --fail-on high,critical --exclude-paths /src/.claude,/src/.agents
       - name: Gitleaks (historial completo)
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
@@ -30,3 +47,11 @@ jobs:
           curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $file\$" | sha256sum -c -
           tar -xzf "$file" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner .
+      - name: Pruebas de las políticas
+        run: |
+          base="https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}"
+          file="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar -xzf "$file" -C "$RUNNER_TEMP" conftest
+          "$RUNNER_TEMP/conftest" verify --policy policy/

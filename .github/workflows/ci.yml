@@ -64,6 +64,17 @@ jobs:
           -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
       - run: terraform -chdir=terraform plan -input=false -lock=false -var-file=environments/demo.tfvars -out=tfplan
       - run: terraform -chdir=terraform show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"
+      - name: Políticas sobre el plan
+        env:
+          CONFTEST_VERSION: 0.71.1
+        run: |
+          terraform -chdir=terraform show -json tfplan > plan.json
+          base="https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}"
+          file="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar -xzf "$file" -C "$RUNNER_TEMP" conftest
+          "$RUNNER_TEMP/conftest" test --policy policy/ plan.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tfplan
