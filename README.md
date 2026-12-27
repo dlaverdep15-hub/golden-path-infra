@@ -18,7 +18,7 @@ Usuario ──> Ingress HTTPS ──> Backstage en GKE (nodos privados)
 TOKEN=$(curl -s -u "$CLIENT_ID:$CLIENT_SECRET" -d grant_type=client_credentials https://$API_HOST/oauth/token | jq -r .access_token)
 ```
 4. Fusionar en `main` y lanzar `ci` manualmente para aplicar. Apigee tarda cerca de una hora.
-5. Secretos `BACKSTAGE_GITHUB_TOKEN`, `BACKSTAGE_OAUTH_CLIENT_ID`, `BACKSTAGE_OAUTH_CLIENT_SECRET`, `GRAFANA_ADMIN_PASSWORD` y `MCP_GITHUB_TOKEN` (token de solo lectura).
+5. Secretos `BACKSTAGE_GITHUB_TOKEN`, `BACKSTAGE_OAUTH_CLIENT_ID`, `BACKSTAGE_OAUTH_CLIENT_SECRET` y `MCP_GITHUB_TOKEN` (token de solo lectura).
 6. Publicar la imagen (workflow `portal` en `golden-path-app`) y lanzar `aplicaciones`.
 
 ## Auditoría en Grafana
@@ -57,3 +57,5 @@ Actions → `destruir`, escribiendo `DESTRUIR`. Conserva el estado, la federaci�
 ## Laboratorio de IA del portal
 
 El flujo `aplicaciones` crea en Apigee tres identidades (laboratorio, revisor y remediador) y las entrega a Backstage. Requiere el secreto `BACKSTAGE_GITHUB_TOKEN` con permiso de lectura y escritura sobre contenidos y pull requests de los repositorios autorizados: el remediador abre un pull request tras tu confirmación y nunca fusiona.
+
+La contraseña de Grafana la genera el pipeline. Para leerla, con las credenciales del clúster: `kubectl -n gp get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d`
