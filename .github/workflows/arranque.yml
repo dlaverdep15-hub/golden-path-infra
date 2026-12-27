@@ -21,6 +21,12 @@ jobs:
           provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: APIs base y bucket de estado
+        run: |
+          gcloud services enable --project "$PROJECT_ID" serviceusage.googleapis.com cloudresourcemanager.googleapis.com storage.googleapis.com
+          gcloud storage buckets describe "gs://$TF_STATE_BUCKET" >/dev/null 2>&1 ||
+            gcloud storage buckets create "gs://$TF_STATE_BUCKET" --project "$PROJECT_ID" --location=us-central1 \
+              --uniform-bucket-level-access --public-access-prevention
       - name: Comprobar permisos antes de crear nada
         env:
           SA: ${{ secrets.WIF_SERVICE_ACCOUNT }}
@@ -36,12 +42,6 @@ jobs:
             echo "Faltan permisos:$missing"
             exit 1
           fi
-      - name: APIs base y bucket de estado
-        run: |
-          gcloud services enable --project "$PROJECT_ID" serviceusage.googleapis.com cloudresourcemanager.googleapis.com storage.googleapis.com
-          gcloud storage buckets describe "gs://$TF_STATE_BUCKET" >/dev/null 2>&1 ||
-            gcloud storage buckets create "gs://$TF_STATE_BUCKET" --project "$PROJECT_ID" --location=us-central1 \
-              --uniform-bucket-level-access --public-access-prevention
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.3
