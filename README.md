@@ -8,13 +8,13 @@ Cliente ── token Auth0 ──> Balanceador HTTPS ──PSC──> Apigee ─
 Usuario ──> Ingress HTTPS ──> Backstage en GKE (nodos privados)
 ```
 
-## Puesta en marcha
+## Puesta en marcha (todo desde GitHub Actions)
 
-1. Tenant de Auth0 con una API de identificador `https://ai-gateway.demo`.
-2. `PROJECT_ID=... BILLING_ACCOUNT=... AUTH0_DOMAIN=... bash bootstrap/arranque.sh`
-3. Environment `demo` en GitHub con revisor requerido.
-4. Fusionar en `main` y aprobar. La organización Apigee tarda cerca de una hora.
-5. `PROJECT_ID=... bash scripts/token-github.sh`
+1. Secretos del repositorio: `WIF_PROVIDER` y `WIF_SERVICE_ACCOUNT`.
+2. Workflow `arranque` (rama `arranque`): APIs, estado y registro de imágenes.
+3. Tenant de Auth0 con una API `https://ai-gateway.demo`; variables `AUTH0_DOMAIN` y `AUTH0_AUDIENCE`.
+4. Fusionar en `main` y lanzar `ci` manualmente para aplicar. Apigee tarda cerca de una hora.
+5. Token de GitHub para el MCP: `scripts/token-github.sh`.
 
 ## Destrucción
 

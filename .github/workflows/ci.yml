@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -44,14 +45,12 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      - uses: ./.github/actions/gcp
         with:
-          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
-          service_account: ${{ vars.SA_PLAN }}
+          provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.17.3
@@ -59,7 +58,7 @@ jobs:
       - run: >-
           terraform -chdir=terraform init -input=false
           -backend-config=environments/demo.backend.hcl
-          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
       - run: terraform -chdir=terraform plan -input=false -lock=false -var-file=environments/demo.tfvars -out=tfplan
       - run: terraform -chdir=terraform show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -69,7 +68,8 @@ jobs:
           retention-days: 3
 
   apply:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Manual: los recursos cuestan y un repo privado gratuito no tiene revisores de ambiente.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: [plan]
     runs-on: ubuntu-24.04
     environment: demo
@@ -81,16 +81,14 @@ jobs:
       contents: read
       id-token: write
     env:
-      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
-      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       AUTH0_DOMAIN: ${{ vars.AUTH0_DOMAIN }}
       AUTH0_AUDIENCE: ${{ vars.AUTH0_AUDIENCE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      - uses: ./.github/actions/gcp
         with:
-          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
-          service_account: ${{ vars.SA_APPLY }}
+          provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
@@ -99,7 +97,7 @@ jobs:
       - run: >-
           terraform -chdir=terraform init -input=false
           -backend-config=environments/demo.backend.hcl
-          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tfplan

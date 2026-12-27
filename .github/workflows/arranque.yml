@@ -1,0 +1,53 @@
+name: arranque
+on:
+  push:
+    branches: [arranque]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proyecto:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/gcp
+        with:
+          provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Comprobar permisos antes de crear nada
+        env:
+          SA: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+        run: |
+          need='serviceusage.services.enable storage.buckets.create compute.networks.create container.clusters.create apigee.organizations.create iam.serviceAccounts.create iam.serviceAccounts.actAs resourcemanager.projects.setIamPolicy artifactregistry.repositories.create'
+          body="$(jq -nc --arg n "$need" '{permissions: ($n | split(" "))}')"
+          got="$(curl -sS -X POST "https://cloudresourcemanager.googleapis.com/v1/projects/$PROJECT_ID:testIamPermissions" \
+            -H "Authorization: Bearer $(gcloud auth print-access-token)" -H 'Content-Type: application/json' -d "$body")"
+          echo "$got"
+          missing=""
+          for p in $need; do jq -e --arg p "$p" '.permissions // [] | index($p)' <<<"$got" >/dev/null || missing="$missing $p"; done
+          if [[ -n "$missing" ]]; then
+            echo "Faltan permisos:$missing"
+            exit 1
+          fi
+      - name: APIs base y bucket de estado
+        run: |
+          gcloud services enable --project "$PROJECT_ID" serviceusage.googleapis.com cloudresourcemanager.googleapis.com storage.googleapis.com
+          gcloud storage buckets describe "gs://$TF_STATE_BUCKET" >/dev/null 2>&1 ||
+            gcloud storage buckets create "gs://$TF_STATE_BUCKET" --project "$PROJECT_ID" --location=us-central1 \
+              --uniform-bucket-level-access --public-access-prevention
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Recursos de arranque
+        run: |
+          echo 'terraform { backend "gcs" {} }' > bootstrap/backend_override.tf
+          printf 'import {\n  to = google_storage_bucket.state\n  id = "%s"\n}\n' "$TF_STATE_BUCKET" > bootstrap/ci_import.tf
+          terraform -chdir=bootstrap init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="prefix=golden-path/bootstrap"
+          terraform -chdir=bootstrap apply -input=false -auto-approve -var create_ci_identities=false
