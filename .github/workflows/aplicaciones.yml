@@ -1,0 +1,86 @@
+name: aplicaciones
+# Manual, después de aplicar la plataforma: Backstage, Grafana y el token del MCP.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desplegar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: demo
+    timeout-minutes: 30
+    concurrency:
+      group: aplicaciones
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Secretos requeridos
+        env:
+          BACKSTAGE_GITHUB_TOKEN: ${{ secrets.BACKSTAGE_GITHUB_TOKEN }}
+          BACKSTAGE_OAUTH_CLIENT_ID: ${{ secrets.BACKSTAGE_OAUTH_CLIENT_ID }}
+          BACKSTAGE_OAUTH_CLIENT_SECRET: ${{ secrets.BACKSTAGE_OAUTH_CLIENT_SECRET }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+        run: |
+          for name in BACKSTAGE_GITHUB_TOKEN BACKSTAGE_OAUTH_CLIENT_ID BACKSTAGE_OAUTH_CLIENT_SECRET GRAFANA_ADMIN_PASSWORD MCP_GITHUB_TOKEN; do
+            if [[ -z "${!name}" ]]; then echo "::error::Falta el secreto $name"; exit 1; fi
+          done
+      - uses: ./.github/actions/gcp
+        with:
+          provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          install_components: gke-gcloud-auth-plugin
+      - name: Credenciales del clúster
+        run: gcloud container clusters get-credentials gp-demo --region us-central1 --project "$PROJECT_ID" --dns-endpoint
+      - name: Espacio de nombres y secretos
+        env:
+          BACKSTAGE_GITHUB_TOKEN: ${{ secrets.BACKSTAGE_GITHUB_TOKEN }}
+          BACKSTAGE_OAUTH_CLIENT_ID: ${{ secrets.BACKSTAGE_OAUTH_CLIENT_ID }}
+          BACKSTAGE_OAUTH_CLIENT_SECRET: ${{ secrets.BACKSTAGE_OAUTH_CLIENT_SECRET }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          kubectl apply -f - <<'YAML'
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: gp
+            labels:
+              pod-security.kubernetes.io/enforce: restricted
+          YAML
+          umask 077
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          printf 'GITHUB_TOKEN=%s\nAUTH_GITHUB_CLIENT_ID=%s\nAUTH_GITHUB_CLIENT_SECRET=%s\n' \
+            "$BACKSTAGE_GITHUB_TOKEN" "$BACKSTAGE_OAUTH_CLIENT_ID" "$BACKSTAGE_OAUTH_CLIENT_SECRET" > "$dir/backstage.env"
+          printf '%s' "$GRAFANA_ADMIN_PASSWORD" > "$dir/admin-password"
+          kubectl -n gp create secret generic backstage-secrets --from-env-file="$dir/backstage.env" \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n gp create secret generic grafana-admin --from-file="$dir/admin-password" \
+            --dry-run=client -o yaml | kubectl apply -f -
+      - name: Backstage y Grafana
+        run: |
+          repo="us-central1-docker.pkg.dev/$PROJECT_ID/gp-backstage/backstage"
+          image="$(gcloud artifacts docker images list "$repo" --sort-by=~UPDATE_TIME --limit=1 --format='value[separator="@"](package,version)')"
+          if [[ -z "$image" ]]; then echo "::error::Sin imagen: ejecuta el workflow portal en golden-path-app"; exit 1; fi
+          ip="$(gcloud compute addresses describe gp-portal --global --project "$PROJECT_ID" --format='value(address)')"
+          export BACKSTAGE_IMAGE="$image" PORTAL_HOST="portal-${ip//./-}.nip.io"
+          # shellcheck disable=SC2016
+          envsubst '${PROJECT_ID} ${BACKSTAGE_IMAGE} ${PORTAL_HOST}' < kubernetes/backstage/backstage.yaml | kubectl apply -f -
+          # shellcheck disable=SC2016
+          envsubst '${PROJECT_ID}' < kubernetes/grafana/grafana.yaml | kubectl apply -f -
+          kubectl -n gp rollout restart deployment/backstage deployment/grafana
+          kubectl -n gp rollout status deployment/backstage --timeout=10m
+          kubectl -n gp rollout status deployment/grafana --timeout=10m
+          echo "Portal: https://$PORTAL_HOST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Token del MCP en Apigee
+        env:
+          MCP_GITHUB_TOKEN: ${{ secrets.MCP_GITHUB_TOKEN }}
+        run: bash scripts/token-github.sh

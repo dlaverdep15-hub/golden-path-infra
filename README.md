@@ -14,7 +14,19 @@ Usuario ──> Ingress HTTPS ──> Backstage en GKE (nodos privados)
 2. Workflow `arranque` (rama `arranque`): APIs, estado y registro de imágenes.
 3. Tenant de Auth0 con una API `https://ai-gateway.demo`; variables `AUTH0_DOMAIN` y `AUTH0_AUDIENCE`.
 4. Fusionar en `main` y lanzar `ci` manualmente para aplicar. Apigee tarda cerca de una hora.
-5. Token de GitHub para el MCP: `scripts/token-github.sh`.
+5. Secretos `BACKSTAGE_GITHUB_TOKEN`, `BACKSTAGE_OAUTH_CLIENT_ID`, `BACKSTAGE_OAUTH_CLIENT_SECRET`, `GRAFANA_ADMIN_PASSWORD` y `MCP_GITHUB_TOKEN` (token de solo lectura).
+6. Publicar la imagen (workflow `portal` en `golden-path-app`) y lanzar `aplicaciones`.
+
+## Auditoría en Grafana
+
+Grafana no se publica. Desde Cloud Shell:
+
+```bash
+gcloud container clusters get-credentials gp-demo --region us-central1 --dns-endpoint
+kubectl -n gp port-forward svc/grafana 8080:3000
+```
+
+Abrir la vista previa web en el puerto 8080; usuario `admin`; tablero «Auditoría».
 
 ## Destrucción
 

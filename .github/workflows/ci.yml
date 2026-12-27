@@ -32,6 +32,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: shellcheck bootstrap/*.sh scripts/*.sh
+      - name: La imagen de Grafana existe
+        run: docker manifest inspect grafana/grafana:13.4.0 > /dev/null
       - name: XML de los proxies bien formado
         run: |
           python3 -c 'import glob,xml.dom.minidom as m; [m.parse(f) for f in glob.glob("apigee/**/*.xml", recursive=True)]'

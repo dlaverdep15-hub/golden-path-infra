@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Carga en Apigee un token de GitHub de solo lectura, limitado a los repositorios de demostración.
-# Se pide en la terminal; no queda en el historial ni en el repositorio.
+# Carga o actualiza en Apigee el token de GitHub de solo lectura. Variables: PROJECT_ID, MCP_GITHUB_TOKEN.
 set -euo pipefail
-: "${PROJECT_ID:?}"
-read -rsp "Token fine-grained (Contents: Read): " gh_token
-echo
+: "${PROJECT_ID:?}" "${MCP_GITHUB_TOKEN:?}"
 url="https://apigee.googleapis.com/v1/organizations/$PROJECT_ID/environments/${APIGEE_ENV:-demo}/keyvaluemaps/gp-secrets/entries"
-printf '{"name":"github-token","value":"%s"}' "$gh_token" |
-  curl -sSf -X POST "$url" -H "Authorization: Bearer $(gcloud auth print-access-token)" \
-    -H "Content-Type: application/json" --data @- >/dev/null
+auth="Authorization: Bearer $(gcloud auth print-access-token)"
+body() { printf '{"name":"github-token","value":"%s"}' "$MCP_GITHUB_TOKEN"; }
+method=POST
+target="$url"
+if curl -sf -o /dev/null -H "$auth" "$url/github-token"; then
+  method=PUT
+  target="$url/github-token"
+fi
+body | curl -sSf -o /dev/null -X "$method" "$target" -H "$auth" -H "Content-Type: application/json" --data @-
 echo "Token cargado."

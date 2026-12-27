@@ -32,3 +32,22 @@ resource "google_service_account_iam_member" "backstage_wi" {
   member             = "serviceAccount:${var.project_id}.svc.id.goog[gp/backstage]"
   depends_on         = [google_container_cluster.main]
 }
+
+# Grafana solo lee registros, incluida la auditoría de acceso a datos.
+resource "google_service_account" "grafana" {
+  account_id = "gp-grafana"
+}
+
+resource "google_project_iam_member" "grafana" {
+  for_each = toset(["roles/logging.viewer", "roles/logging.privateLogViewer"])
+  project  = var.project_id
+  role     = each.key
+  member   = "serviceAccount:${google_service_account.grafana.email}"
+}
+
+resource "google_service_account_iam_member" "grafana_wi" {
+  service_account_id = google_service_account.grafana.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[gp/grafana]"
+  depends_on         = [google_container_cluster.main]
+}
