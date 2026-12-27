@@ -47,7 +47,7 @@ jobs:
           terraform_wrapper: false
       - name: Recursos de arranque
         run: |
-          echo 'terraform { backend "gcs" {} }' > bootstrap/backend_override.tf
+          printf 'terraform {\n  backend "gcs" {}\n}\n' > bootstrap/backend_override.tf
           printf 'import {\n  to = google_storage_bucket.state\n  id = "%s"\n}\n' "$TF_STATE_BUCKET" > bootstrap/ci_import.tf
           terraform -chdir=bootstrap init -input=false -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="prefix=golden-path/bootstrap"
           terraform -chdir=bootstrap apply -input=false -auto-approve -var create_ci_identities=false
