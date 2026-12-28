@@ -30,3 +30,6 @@ jobs:
           kubectl -n gp describe pods -l app=backstage | tail -40
           kubectl -n gp logs -l app=backstage --tail=120 --prefix || true
           kubectl -n gp logs -l app=backstage --previous --tail=60 --prefix || true
+      - name: Probar el asistente y una skill
+        run: |
+          kubectl -n gp exec -i deploy/backstage -- node - < scripts/probar-asistente.js

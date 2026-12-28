@@ -14,7 +14,7 @@ import urllib.request
 
 MODELOS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
 # nombre: (tokens por hora, usa MCP)
-IDENTIDADES = {"laboratorio": (20000, True), "revisor": (50000, True), "remediador": (50000, True)}
+IDENTIDADES = {"laboratorio": (500000, True), "revisor": (500000, True), "remediador": (500000, True)}
 DUENO = "plataforma@banco-andino.example"
 
 
