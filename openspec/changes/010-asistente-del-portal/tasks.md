@@ -1,2 +1,2 @@
-- [ ] 1. Límites del asistente y prueba en el diagnóstico. Verificación: `diagnostico` muestra una respuesta y un informe reales.
-- [ ] 2. La prueba muestra el detalle de un rechazo. Verificación: registro de `diagnostico`.
+- [x] 1. Límites del asistente y prueba en el diagnóstico. Verificación: `diagnostico` muestra una respuesta y un informe reales.
+- [x] 2. La prueba muestra el detalle de un rechazo. Verificación: registro de `diagnostico`.
