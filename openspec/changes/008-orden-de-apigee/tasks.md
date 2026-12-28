@@ -1,1 +1,1 @@
-- [ ] 1. Ordenar la creación del mapa cifrado. Verificación: `subir` termina en verde.
+- [x] 1. Ordenar la creación del mapa cifrado. Verificación: `subir` termina en verde.
