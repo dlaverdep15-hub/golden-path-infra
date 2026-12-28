@@ -64,7 +64,8 @@ resource "google_project_service" "apis" {
   for_each = toset([
     "aiplatform.googleapis.com", "apigee.googleapis.com", "artifactregistry.googleapis.com",
     "cloudresourcemanager.googleapis.com", "compute.googleapis.com", "container.googleapis.com",
-    "iam.googleapis.com", "iamcredentials.googleapis.com", "secretmanager.googleapis.com",
+    "iam.googleapis.com", "iamcredentials.googleapis.com", "modelarmor.googleapis.com",
+    "secretmanager.googleapis.com",
     "storage.googleapis.com", "sts.googleapis.com",
   ])
   service            = each.key

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<VerifyJWT name="Autenticar">
-  <Algorithm>RS256</Algorithm>
-  <PublicKey><JWKS uri="https://__AUTH0_DOMAIN__/.well-known/jwks.json"/></PublicKey>
-  <Issuer>https://__AUTH0_DOMAIN__/</Issuer>
-  <Audience>__AUTH0_AUDIENCE__</Audience>
-</VerifyJWT>

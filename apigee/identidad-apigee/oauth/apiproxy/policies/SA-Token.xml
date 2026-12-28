@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<SpikeArrest name="SA-Token">
-  <Rate>30pm</Rate>
-  <UseEffectiveCount>true</UseEffectiveCount>
-</SpikeArrest>

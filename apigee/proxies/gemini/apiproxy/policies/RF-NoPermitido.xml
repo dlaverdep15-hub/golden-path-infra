@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<RaiseFault name="RF-NoPermitido">
-  <FaultResponse><Set>
-    <StatusCode>403</StatusCode><ReasonPhrase>Forbidden</ReasonPhrase>
-    <Payload contentType="application/json">{"error":"modelo u operacion no permitidos"}</Payload>
-  </Set></FaultResponse>
-  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
-</RaiseFault>

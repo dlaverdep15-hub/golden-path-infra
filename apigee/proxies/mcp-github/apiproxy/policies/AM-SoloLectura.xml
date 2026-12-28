@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<AssignMessage name="AM-SoloLectura">
-  <Set><Headers>
-    <Header name="Authorization">Bearer {private.github.token}</Header>
-    <Header name="X-MCP-Readonly">true</Header>
-    <Header name="X-MCP-Toolsets">repos</Header>
-  </Headers></Set>
-  <AssignTo createNew="false" transport="http" type="request"/>
-</AssignMessage>

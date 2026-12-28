@@ -35,9 +35,6 @@ jobs:
       - run: shellcheck bootstrap/*.sh scripts/*.sh
       - name: La imagen de Grafana existe
         run: docker manifest inspect grafana/grafana:13.4.0 > /dev/null
-      - name: XML de los proxies bien formado
-        run: |
-          python3 -c 'import glob,xml.dom.minidom as m; [m.parse(f) for f in glob.glob("apigee/**/*.xml", recursive=True)]'
 
   security:
     uses: ./.github/workflows/_security.yml
@@ -94,9 +91,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      AUTH0_DOMAIN: ${{ vars.AUTH0_DOMAIN }}
-      AUTH0_AUDIENCE: ${{ vars.AUTH0_AUDIENCE }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/gcp
@@ -117,4 +111,4 @@ jobs:
           name: tfplan
           path: terraform
       - run: terraform -chdir=terraform apply -input=false tfplan
-      - run: bash scripts/desplegar-proxies.sh
+      - run: echo "Siguiente paso, ejecutar desplegar en golden-path-apigee." >> "$GITHUB_STEP_SUMMARY"

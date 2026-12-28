@@ -8,6 +8,12 @@ Cliente ── token Auth0 ──> Balanceador HTTPS ──PSC──> Apigee ─
 Usuario ──> Ingress HTTPS ──> Backstage en GKE (nodos privados)
 ```
 
+La configuración de Apigee (modelos, proxies, cuotas, Model Armor) vive en `golden-path-apigee`.
+
+Orden: `subir` aquí sin aplicaciones → `desplegar` en `golden-path-apigee` → `aplicaciones` aquí.
+
+Antes del primer despliegue, el dueño del proyecto concede al pipeline `roles/modelarmor.admin`.
+
 ## Puesta en marcha (todo desde GitHub Actions)
 
 1. Secretos del repositorio: `WIF_PROVIDER` y `WIF_SERVICE_ACCOUNT`.
@@ -44,7 +50,7 @@ Apigee de evaluación no se cobra durante 60 días. Sí se cobran GKE Autopilot 
 
 - Evaluación de Apigee: sin SLA y con vencimiento.
 - Modelo en endpoint `global`: no fija residencia de datos; para producción usar endpoint regional.
-- Sin Model Armor en esta versión.
+- WAF: límite por IP activo; reglas OWASP en vista previa.
 - "Solo la pasarela invoca el modelo" se cumple entre identidades de carga; los propietarios del proyecto conservan acceso.
 - Declaración de IA: código y documentación generados con Claude; el autor debe revisarlos.
 

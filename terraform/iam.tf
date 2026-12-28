@@ -58,3 +58,10 @@ resource "google_project_iam_member" "gateway_logs" {
   role    = "roles/logging.logWriter"
   member  = "serviceAccount:${google_service_account.gateway.email}"
 }
+
+# Apigee revisa prompts y respuestas con esta identidad.
+resource "google_project_iam_member" "gateway_model_armor" {
+  project = var.project_id
+  role    = "roles/modelarmor.user"
+  member  = "serviceAccount:${google_service_account.gateway.email}"
+}

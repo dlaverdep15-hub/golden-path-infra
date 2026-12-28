@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<AssignMessage name="AM-Tokens">
-  <AssignVariable>
-    <Name>tokens_totales</Name>
-    <Template>{jsonPath('$.usageMetadata.totalTokenCount',response.content,true)}</Template>
-  </AssignVariable>
-  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
-</AssignMessage>

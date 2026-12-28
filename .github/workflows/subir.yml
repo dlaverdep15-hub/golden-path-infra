@@ -7,7 +7,7 @@ on:
       aplicaciones:
         description: Desplegar también Backstage y Grafana
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read

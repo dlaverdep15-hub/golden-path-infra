@@ -1,4 +1,0 @@
-<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<VerifyAPIKey name="VK-App">
-  <APIKey ref="__CLIENT_ID_REF__"/>
-</VerifyAPIKey>
