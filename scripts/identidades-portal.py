@@ -27,7 +27,6 @@ def producto(nombre, entorno="demo"):
         "environments": [entorno],
         "attributes": [{"name": "access", "value": "private"}],
         "llmOperationGroup": {
-            "operationConfigType": "proxy",
             "operationConfigs": [
                 {
                     "apiSource": "gemini",
@@ -61,7 +60,8 @@ def llamar(base, token, metodo, ruta, body=None):
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return 404, {}
-        raise RuntimeError(f"{metodo} {ruta}: {e.code}") from e
+        detalle = e.read().decode(errors="replace")[:500]
+        raise RuntimeError(f"{metodo} {ruta}: {e.code} {detalle}") from e
 
 
 def aplicar(api):
