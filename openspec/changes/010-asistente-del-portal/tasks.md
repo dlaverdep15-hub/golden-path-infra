@@ -1,0 +1,1 @@
+- [ ] 1. Límites del asistente y prueba en el diagnóstico. Verificación: `diagnostico` muestra una respuesta y un informe reales.
