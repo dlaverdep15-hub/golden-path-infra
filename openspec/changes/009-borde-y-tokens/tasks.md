@@ -1,0 +1,1 @@
+- [ ] 1. Reordenar el WAF y conceder la emisión de tokens. Verificación: `humo` en verde en `golden-path-apigee`.
