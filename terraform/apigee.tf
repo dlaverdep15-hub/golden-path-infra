@@ -39,4 +39,7 @@ resource "google_apigee_envgroup_attachment" "main" {
 resource "google_apigee_environment_keyvaluemaps" "secrets" {
   env_id = google_apigee_environment.main.id
   name   = "gp-secrets"
+
+  # El mapa se escribe en el runtime: el ambiente debe estar ya conectado a la instancia.
+  depends_on = [google_apigee_instance_attachment.main]
 }
