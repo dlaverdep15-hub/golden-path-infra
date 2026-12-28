@@ -13,6 +13,12 @@ const id = n => ({
   clientId: process.env[`IA_${n}_ID`],
   clientSecret: process.env[`IA_${n}_SECRET`],
 });
+// Muestra el detalle de cualquier rechazo de la pasarela (nunca cabeceras).
+const registrar = async (url, init) => {
+  const r = await fetch(url, init);
+  if (!r.ok) console.log(`DETALLE ${r.status} ${new URL(url).pathname}: ${(await r.clone().text()).slice(0, 900)}`);
+  return r;
+};
 const lab = crearLaboratorio({
   gatewayUrl: process.env.GATEWAY_URL,
   projectId: process.env.PROJECT_ID,
@@ -23,7 +29,7 @@ const lab = crearLaboratorio({
     revisor: id('REVISOR'),
     remediador: id('REMEDIADOR'),
   },
-});
+}, registrar);
 const modelo = 'gemini-3.5-flash-lite';
 (async () => {
   let fallas = 0;
