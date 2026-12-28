@@ -1,0 +1,165 @@
+# ${PROJECT_ID} se sustituye con envsubst al desplegar.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: grafana
+  namespace: gp
+  annotations:
+    iam.gke.io/gcp-service-account: gp-grafana@${PROJECT_ID}.iam.gserviceaccount.com
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana
+  namespace: gp
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Cloud Logging
+        uid: cloud-logging
+        type: googlecloud-logging-datasource
+        access: proxy
+        jsonData:
+          authenticationType: gce
+          defaultProject: ${PROJECT_ID}
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: plataforma
+        type: file
+        options:
+          path: /etc/grafana/tableros
+  auditoria.json: |
+    {
+      "uid": "auditoria",
+      "title": "Auditoría",
+      "schemaVersion": 39,
+      "time": { "from": "now-24h", "to": "now" },
+      "panels": [
+        {
+          "id": 3,
+          "type": "logs",
+          "title": "Llamadas por agente",
+          "gridPos": { "x": 0, "y": 20, "w": 24, "h": 10 },
+          "datasource": { "type": "googlecloud-logging-datasource", "uid": "cloud-logging" },
+          "targets": [
+            { "refId": "A", "projectId": "${PROJECT_ID}", "queryText": "logName=\"projects/${PROJECT_ID}/logs/gp-agentes\"" }
+          ]
+        },
+        {
+          "id": 1,
+          "type": "logs",
+          "title": "Cambios administrativos",
+          "gridPos": { "x": 0, "y": 0, "w": 24, "h": 10 },
+          "datasource": { "type": "googlecloud-logging-datasource", "uid": "cloud-logging" },
+          "targets": [
+            { "refId": "A", "projectId": "${PROJECT_ID}", "queryText": "logName:\"cloudaudit.googleapis.com%2Factivity\"" }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "logs",
+          "title": "Acceso a objetos de Cloud Storage",
+          "gridPos": { "x": 0, "y": 10, "w": 24, "h": 10 },
+          "datasource": { "type": "googlecloud-logging-datasource", "uid": "cloud-logging" },
+          "targets": [
+            { "refId": "A", "projectId": "${PROJECT_ID}", "queryText": "resource.type=\"gcs_bucket\" AND logName:\"data_access\"" }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: gp
+  annotations:
+    checkov.io/skip1: CKV_K8S_14=Versión fija; el digest no se pudo verificar al escribir
+    checkov.io/skip2: CKV_K8S_43=Versión fija; el digest no se pudo verificar al escribir
+    checkov.io/skip3: CKV_K8S_38=Workload Identity necesita la identidad de Kubernetes
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: grafana }
+  template:
+    metadata:
+      labels: { app: grafana }
+    spec:
+      serviceAccountName: grafana
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10472
+        fsGroup: 10472
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: grafana
+          image: grafana/grafana:13.4.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          env:
+            - name: GF_PLUGINS_PREINSTALL_SYNC
+              value: googlecloud-logging-datasource@1.8.1
+            - name: GF_SECURITY_ADMIN_PASSWORD__FILE
+              value: /etc/grafana/secreto/admin-password
+          resources:
+            requests: { cpu: 100m, memory: 512Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: datos, mountPath: /var/lib/grafana }
+            - { name: tmp, mountPath: /tmp }
+            - { name: config, mountPath: /etc/grafana/provisioning/datasources/datasources.yaml, subPath: datasources.yaml }
+            - { name: config, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml, subPath: dashboards.yaml }
+            - { name: config, mountPath: /etc/grafana/tableros/auditoria.json, subPath: auditoria.json }
+            - { name: secreto, mountPath: /etc/grafana/secreto, readOnly: true }
+          readinessProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            initialDelaySeconds: 30
+          livenessProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            initialDelaySeconds: 120
+      volumes:
+        - name: datos
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: config
+          configMap: { name: grafana }
+        - name: secreto
+          secret: { secretName: grafana-admin }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: grafana
+  namespace: gp
+spec:
+  podSelector:
+    matchLabels: { app: grafana }
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+        - { port: 443, protocol: TCP }
+        - { port: 80, protocol: TCP }
+        - { port: 988, protocol: TCP }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: gp
+spec:
+  type: ClusterIP
+  selector: { app: grafana }
+  ports:
+    - port: 3000
+      targetPort: 3000

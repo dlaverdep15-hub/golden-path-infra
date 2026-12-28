@@ -1,0 +1,126 @@
+# Variables ${...} se sustituyen con envsubst al desplegar.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gp
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backstage
+  namespace: gp
+  annotations:
+    iam.gke.io/gcp-service-account: gp-backstage@${PROJECT_ID}.iam.gserviceaccount.com
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backstage
+  namespace: gp
+  annotations:
+    checkov.io/skip1: CKV_K8S_14=La imagen se inyecta por digest al desplegar
+    checkov.io/skip2: CKV_K8S_43=La imagen se inyecta por digest al desplegar
+    checkov.io/skip3: CKV_K8S_35=Backstage lee su configuración de variables de entorno
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: backstage }
+  template:
+    metadata:
+      labels: { app: backstage }
+    spec:
+      serviceAccountName: backstage
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: backstage
+          image: ${BACKSTAGE_IMAGE}
+          ports:
+            - containerPort: 7007
+          env:
+            - name: PORTAL_URL
+              value: https://${PORTAL_HOST}
+          envFrom:
+            - secretRef: { name: backstage-secrets }
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: "1", memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            httpGet: { path: /.backstage/health/v1/readiness, port: 7007 }
+            initialDelaySeconds: 30
+          livenessProbe:
+            httpGet: { path: /.backstage/health/v1/liveness, port: 7007 }
+            initialDelaySeconds: 60
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backstage
+  namespace: gp
+spec:
+  podSelector:
+    matchLabels: { app: backstage }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 35.191.0.0/16 }
+        - ipBlock: { cidr: 130.211.0.0/22 }
+      ports:
+        - port: 7007
+  egress:
+    - ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+        - { port: 443, protocol: TCP }
+        - { port: 80, protocol: TCP }
+        - { port: 988, protocol: TCP }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backstage
+  namespace: gp
+spec:
+  selector: { app: backstage }
+  ports:
+    - port: 80
+      targetPort: 7007
+---
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: portal
+  namespace: gp
+spec:
+  domains:
+    - ${PORTAL_HOST}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: backstage
+  namespace: gp
+  annotations:
+    kubernetes.io/ingress.class: gce
+    kubernetes.io/ingress.global-static-ip-name: gp-portal
+    networking.gke.io/managed-certificates: portal
+    kubernetes.io/ingress.allow-http: "false"
+spec:
+  defaultBackend:
+    service:
+      name: backstage
+      port: { number: 80 }

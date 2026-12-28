@@ -1,0 +1,10 @@
+quiet: true
+compact: true
+framework:
+  - terraform
+  - github_actions
+  - kubernetes
+  - secrets
+skip-path:
+  - .agents
+  - .claude

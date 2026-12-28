@@ -1,0 +1,114 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: terraform fmt -check -diff -recursive
+      - name: validate
+        run: |
+          for dir in bootstrap terraform; do
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+          done
+      - run: terraform -chdir=terraform test
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - run: tflint --init && tflint --recursive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: shellcheck bootstrap/*.sh scripts/*.sh
+      - name: La imagen de Grafana existe
+        run: docker manifest inspect grafana/grafana:13.4.0 > /dev/null
+
+  security:
+    uses: ./.github/workflows/_security.yml
+
+  plan:
+    needs: [quality, security]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/gcp
+        with:
+          provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: >-
+          terraform -chdir=terraform init -input=false
+          -backend-config=environments/demo.backend.hcl
+          -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
+      - run: terraform -chdir=terraform plan -input=false -lock=false -var-file=environments/demo.tfvars -out=tfplan
+      - run: terraform -chdir=terraform show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"
+      - name: Políticas sobre el plan
+        env:
+          CONFTEST_VERSION: 0.71.1
+        run: |
+          terraform -chdir=terraform show -json tfplan > plan.json
+          base="https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}"
+          file="conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz"
+          curl -sSfLO "$base/$file"
+          curl -sSfL "$base/checksums.txt" | grep " $file\$" | sha256sum -c -
+          tar -xzf "$file" -C "$RUNNER_TEMP" conftest
+          "$RUNNER_TEMP/conftest" test --policy policy/ plan.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tfplan
+          path: terraform/tfplan
+          retention-days: 3
+
+  apply:
+    # Manual: los recursos cuestan y un repo privado gratuito no tiene revisores de ambiente.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [plan]
+    runs-on: ubuntu-24.04
+    environment: demo
+    timeout-minutes: 120
+    concurrency:
+      group: tf-demo
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/gcp
+        with:
+          provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: >-
+          terraform -chdir=terraform init -input=false
+          -backend-config=environments/demo.backend.hcl
+          -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tfplan
+          path: terraform
+      - run: terraform -chdir=terraform apply -input=false tfplan
+      - run: echo "Siguiente paso, ejecutar desplegar en golden-path-apigee." >> "$GITHUB_STEP_SUMMARY"

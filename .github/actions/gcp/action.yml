@@ -1,0 +1,28 @@
+name: gcp
+description: Autentica con Workload Identity Federation y deriva el proyecto.
+inputs:
+  provider:
+    required: true
+    description: Proveedor de identidad
+  service_account:
+    required: true
+    description: Cuenta de servicio
+runs:
+  using: composite
+  steps:
+    - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      with:
+        workload_identity_provider: ${{ inputs.provider }}
+        service_account: ${{ inputs.service_account }}
+    - shell: bash
+      env:
+        SA: ${{ inputs.service_account }}
+      run: |
+        project="${SA#*@}"
+        project="${project%%.*}"
+        {
+          echo "PROJECT_ID=$project"
+          echo "TF_VAR_project_id=$project"
+          echo "PKR_VAR_project_id=$project"
+          echo "TF_STATE_BUCKET=$project-gp-tfstate"
+        } >> "$GITHUB_ENV"
