@@ -19,3 +19,14 @@ run "apigee_sin_peering" {
     error_message = "El acceso a Apigee es por Private Service Connect."
   }
 }
+
+run "waf_antes_del_limite" {
+  command = plan
+  assert {
+    condition = (
+      min([for r in google_compute_security_policy.api.rule : r.priority if r.action == "throttle"]...) >
+      max([for r in google_compute_security_policy.api.rule : r.priority if r.priority < 2000]...)
+    )
+    error_message = "El límite por IP permite lo que no excede: debe evaluarse después de las reglas web."
+  }
+}
