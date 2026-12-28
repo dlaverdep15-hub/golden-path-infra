@@ -94,11 +94,26 @@ kind: Service
 metadata:
   name: backstage
   namespace: gp
+  annotations:
+    cloud.google.com/backend-config: '{"default":"backstage"}'
 spec:
   selector: { app: backstage }
   ports:
     - port: 80
       targetPort: 7007
+---
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: backstage
+  namespace: gp
+spec:
+  # Los agentes hacen varias llamadas antes de responder.
+  timeoutSec: 180
+  healthCheck:
+    type: HTTP
+    requestPath: /.backstage/health/v1/readiness
+    port: 7007
 ---
 apiVersion: networking.gke.io/v1
 kind: ManagedCertificate
