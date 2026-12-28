@@ -1,0 +1,32 @@
+name: diagnostico
+# Solo lectura: estado y registros de las aplicaciones en el clúster.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  estado:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/gcp
+        with:
+          provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        with:
+          install_components: gke-gcloud-auth-plugin
+      - name: Estado y registros
+        run: |
+          gcloud container clusters get-credentials gp-demo --region us-central1 --project "$PROJECT_ID" --dns-endpoint
+          kubectl -n gp get pods,ingress,managedcertificate -o wide
+          kubectl -n gp describe pods -l app=backstage | tail -40
+          kubectl -n gp logs -l app=backstage --tail=120 --prefix || true
+          kubectl -n gp logs -l app=backstage --previous --tail=60 --prefix || true
