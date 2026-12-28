@@ -1,3 +1,3 @@
-- [ ] 1. Quitar proxies y su publicación. Verificación: CI en verde.
-- [ ] 2. Cloud Armor, API y permiso de Model Armor. Verificación: terraform validate, test y escáneres.
+- [x] 1. Quitar proxies y su publicación. Verificación: CI en verde.
+- [x] 2. Cloud Armor, API y permiso de Model Armor. Verificación: terraform validate, test y escáneres.
 - [ ] 3. Comprobar en GCP el 429 y el prompt bloqueado. Verificación: respuestas reales.
