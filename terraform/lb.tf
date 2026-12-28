@@ -71,8 +71,9 @@ resource "google_compute_security_policy" "api" {
   name = "gp-api-waf"
 
   rule {
+    # Después de las reglas web: su "allow" termina la evaluación.
     action   = "throttle"
-    priority = 100
+    priority = 2000
     match {
       versioned_expr = "SRC_IPS_V1"
       config {

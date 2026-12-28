@@ -65,3 +65,13 @@ resource "google_project_iam_member" "gateway_model_armor" {
   role    = "roles/modelarmor.user"
   member  = "serviceAccount:${google_service_account.gateway.email}"
 }
+
+data "google_project" "main" {}
+
+# El agente de Apigee emite los tokens con los que los proxies llaman a Vertex, Model Armor y Logging.
+resource "google_service_account_iam_member" "apigee_token_creator" {
+  service_account_id = google_service_account.gateway.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:service-${data.google_project.main.number}@gcp-sa-apigee.iam.gserviceaccount.com"
+  depends_on         = [google_apigee_organization.main]
+}
