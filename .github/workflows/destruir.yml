@@ -8,6 +8,11 @@ on:
         description: Escribe DESTRUIR
         required: true
         type: string
+      modo:
+        description: "pausa conserva Apigee y las direcciones; todo borra la plataforma"
+        type: choice
+        options: [pausa, todo]
+        default: pausa
 
 permissions:
   contents: read
@@ -55,6 +60,7 @@ jobs:
           echo "::error::El balanceador del Ingress sigue vivo: $left"
           exit 1
       - name: Retirar los proxies de Apigee
+        if: inputs.modo == 'todo'
         run: |
           api="https://apigee.googleapis.com/v1/organizations/$PROJECT_ID"
           auth="Authorization: Bearer $(gcloud auth print-access-token)"
@@ -75,4 +81,24 @@ jobs:
           terraform -chdir=terraform init -input=false
           -backend-config=environments/demo.backend.hcl
           -backend-config="bucket=${{ env.TF_STATE_BUCKET }}"
-      - run: terraform -chdir=terraform destroy -input=false -auto-approve -var-file=environments/demo.tfvars
+      - name: Destruir
+        env:
+          MODO: ${{ inputs.modo }}
+        run: |
+          targets=()
+          if [[ "$MODO" == "pausa" ]]; then
+            for r in google_container_cluster.main google_compute_router.main \
+              google_compute_security_policy.api google_compute_managed_ssl_certificate.api; do
+              targets+=("-target=$r")
+            done
+          fi
+          terraform -chdir=terraform destroy -input=false -auto-approve \
+            -var-file=environments/demo.tfvars "${targets[@]}"
+      - name: Inventario de lo que queda
+        run: |
+          for t in "container clusters" "compute forwarding-rules" "compute routers" \
+            "compute security-policies" "compute disks" "compute addresses"; do
+            echo "== $t"
+            # shellcheck disable=SC2086
+            gcloud $t list --project "$PROJECT_ID" --format='value(name)'
+          done
