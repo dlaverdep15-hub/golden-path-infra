@@ -33,3 +33,10 @@ jobs:
       - name: Probar el asistente y una skill
         run: |
           kubectl -n gp exec -i deploy/backstage -- node - < scripts/probar-asistente.js
+      - name: Cuota de GPU
+        if: always()
+        run: |
+          gcloud compute project-info describe --project "$PROJECT_ID" --flatten=quotas \
+            --filter="quotas.metric=GPUS_ALL_REGIONS" --format="value(quotas.metric,quotas.limit,quotas.usage)"
+          gcloud compute regions describe us-central1 --project "$PROJECT_ID" --flatten=quotas \
+            --filter="quotas.metric~GPU" --format="value(quotas.metric,quotas.limit,quotas.usage)"
