@@ -1,1 +1,2 @@
 - [ ] 1. Mostrar la cuota de GPU. Verificación: registro de `diagnostico`.
+- [ ] 2. Corregir la consulta. Verificación: registro de `diagnostico`.

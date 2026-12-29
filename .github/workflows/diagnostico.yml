@@ -36,7 +36,7 @@ jobs:
       - name: Cuota de GPU
         if: always()
         run: |
-          gcloud compute project-info describe --project "$PROJECT_ID" --flatten=quotas \
-            --filter="quotas.metric=GPUS_ALL_REGIONS" --format="value(quotas.metric,quotas.limit,quotas.usage)"
-          gcloud compute regions describe us-central1 --project "$PROJECT_ID" --flatten=quotas \
-            --filter="quotas.metric~GPU" --format="value(quotas.metric,quotas.limit,quotas.usage)"
+          gcloud compute project-info describe --project "$PROJECT_ID" --format=json \
+            | jq -r '.quotas[] | select(.metric | test("GPU")) | "proyecto \(.metric) limite=\(.limit) uso=\(.usage)"'
+          gcloud compute regions describe us-central1 --project "$PROJECT_ID" --format=json \
+            | jq -r '.quotas[] | select(.metric | test("GPU")) | "region \(.metric) limite=\(.limit) uso=\(.usage)"'
