@@ -58,7 +58,7 @@ Apigee de evaluación no se cobra durante 60 días. Sí se cobran GKE Autopilot 
 
 Actions → `subir`, desde `main`, con al menos dos horas de margen (Apigee tarda cerca de una hora). Backstage necesita antes la imagen publicada por `golden-path-app` y los secretos de GitHub descritos arriba; sin ellos, desmarca la casilla de aplicaciones.
 
-Actions → `destruir`, escribiendo `DESTRUIR`. Conserva el estado, la federación y las imágenes.
+Actions → `destruir`, escribiendo `DESTRUIR`. Conserva el estado, la federación y las imágenes. Con el modo `pausa` (predeterminado) conserva además Apigee y las dos direcciones, así no cambian las URL; `subir` repone lo demás.
 
 ## Laboratorio de IA del portal
 
