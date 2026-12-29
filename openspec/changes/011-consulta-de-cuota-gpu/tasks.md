@@ -1,0 +1,1 @@
+- [ ] 1. Mostrar la cuota de GPU. Verificación: registro de `diagnostico`.
