@@ -3,7 +3,7 @@
 Plataforma de la demostración de la etapa 2: GKE Autopilot, Apigee delante de Gemini (Vertex AI) y del MCP de GitHub, y balanceador HTTPS. Especificación en `openspec/`.
 
 ```
-Cliente ── token Auth0 ──> Balanceador HTTPS ──PSC──> Apigee ──(identidad gp-apigee)──> Vertex AI
+Cliente ── token de Apigee (Auth0 en el diseño) ──> Balanceador HTTPS ──PSC──> Apigee ──(identidad gp-apigee)──> Vertex AI
                                                         └──(token en KVM cifrado)────> MCP de GitHub (solo lectura)
 Usuario ──> Ingress HTTPS ──> Backstage en GKE (nodos privados)
 ```
